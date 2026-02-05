@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <title>AI Analyzer | 管理司令塔</title>
+    <style>
+        :root { --neon: #00f2fe; --danger: #ff4b2b; --bg: #0b0e14; }
+        body { background: var(--bg); color: #fff; font-family: sans-serif; margin: 0; padding: 20px; }
+        .header { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #1a1a2e; padding-bottom: 15px; }
+        h1 { color: var(--neon); text-shadow: 0 0 10px rgba(0, 242, 254, 0.5); }
+        .btn { padding: 8px 15px; border-radius: 5px; cursor: pointer; border: none; font-weight: bold; }
+        .btn-delete-mode { background: var(--danger); color: #fff; }
+        .btn-delete-mode.active { background: #fff; color: #000; outline: 3px solid var(--danger); }
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; background: #111; }
+        th, td { padding: 15px; text-align: left; border-bottom: 1px solid #222; }
+        th { background: #1a1a2e; color: var(--neon); }
+        .user-icon { width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--neon); object-fit: cover; vertical-align: middle; margin-right: 10px; }
+        .delete-checkbox { display: none; transform: scale(1.5); margin-right: 10px; }
+        .delete-mode-on .delete-checkbox { display: inline-block; }
+        .btn-confirm-delete { display: none; background: #fff; color: #ff0000; position: fixed; bottom: 20px; right: 20px; padding: 15px 30px; font-size: 18px; box-shadow: 0 0 20px rgba(255,0,0,0.5); font-weight: bold; cursor: pointer; border-radius: 50px; border: none; }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <h1>監視ターゲット管理 (Locked)</h1>
+        <button class="btn btn-delete-mode" id="toggle-delete" onclick="toggleDeleteMode()">削除モード切替</button>
+    </div>
+
+    <table>
+        <thead>
+            <tr>
+                <th>アイコン / 名前</th>
+                <th>状態</th>
+                <th>最終アクセス</th>
+                <th>IP / 住所</th>
+                <th>操作</th>
+            </tr>
+        </thead>
+        <tbody id="user-list">
+            <tr id="row-target1">
+                <td>
+                    <input type="checkbox" class="delete-checkbox" value="target1">
+                    <img src="https://via.placeholder.com/40" class="user-icon">
+                    <span>ターゲットA</span>
+                </td>
+                <td><span style="color:#0f0;">● ONLINE</span></td>
+                <td>2026/02/05 09:45</td>
+                <td>124.x.x.x / 東京都</td>
+                <td><button onclick="resetUser('ターゲットA')">強制初期化</button></td>
+            </tr>
+        </tbody>
+    </table>
+
+    <button class="btn-confirm-delete" id="confirm-delete-btn" onclick="executeDelete()">選択したターゲットを完全削除</button>
+
+<script>
+    const webhook = "https://discord.com/api/webhooks/1468037759850643496/7dfusjogS2qEioNMUJHENQsx96_6jPvWkXmKc3wjuBYpnJH36t0OnSOjsvwbhqXhH5nR";
+    const PASS = "1543"; [cite: 2026-01-20]
+
+    function auth() {
+        return prompt("管理者パスワードを入力:") === PASS || (alert("拒否されました"), false);
+    }
+
+    function toggleDeleteMode() {
+        if (!document.body.classList.contains('delete-mode-on') && !auth()) return;
+        document.body.classList.toggle('delete-mode-on');
+        document.getElementById('confirm-delete-btn').style.display = document.body.classList.contains('delete-mode-on') ? 'block' : 'none';
+        document.getElementById('toggle-delete').classList.toggle('active');
+    }
+
+    function executeDelete() {
+        const selected = document.querySelectorAll('.delete-checkbox:checked');
+        if (selected.length === 0) return alert("選択してください");
+        if (confirm(`${selected.length}名をリストから消去しますか？`)) {
+            selected.forEach(cb => document.getElementById('row-' + cb.value).remove());
+            fetch(webhook, { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({content: `🗑️ **【管理者】** リストを整理しました（${selected.length}名削除）`}) });
+            toggleDeleteMode();
+        }
+    }
+
+    function resetUser(name) {
+        if (!auth()) return;
+        if (confirm(`${name} のキャッシュを強制リセットしますか？`)) {
+            fetch(webhook, { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({content: `🛠️ **【強制リセット】** 対象: \`${name}\``}) });
+            alert("リセット命令送信完了。");
+        }
+    }
+</script>
+</body>
+</html>
